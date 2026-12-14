@@ -1,53 +1,43 @@
-let editId = null;
-
-const form = document.getElementById('budgetForm');
 const moisInput = document.getElementById('mois');
 const tbody = document.getElementById('tbody');
 
-moisInput.value = moisCourant();
+const params = new URLSearchParams(window.location.search);
+const moisUrl = params.get('mois') || '';
+moisInput.value = /^\d{4}-\d{2}$/.test(moisUrl) ? moisUrl : moisCourant();
 
-async function chargerCategories() {
-    const res = await api('/api/categories');
-    if (res.status === 401) { window.location.href = '/login.html'; return; }
-    const categories = await res.json();
-    const select = document.getElementById('categorieId');
-    select.innerHTML = '';
-    const first = document.createElement('option');
-    first.value = '';
-    first.textContent = 'Choisir...';
-    select.appendChild(first);
-    // Un budget concerne seulement les catégories de dépense
-    categories.filter(c => c.type === 'DEPENSE').forEach(c => {
-        const o = document.createElement('option');
-        o.value = c.id;
-        o.textContent = c.nom;
-        select.appendChild(o);
-    });
+// Message de confirmation après un ajout ou une modification (page du formulaire)
+const MESSAGES = { ajoute: 'Budget ajouté', modifie: 'Budget modifié' };
+if (MESSAGES[params.get('msg')]) {
+    showMessage('message', MESSAGES[params.get('msg')], 'success');
+    history.replaceState(null, '', '/budgets.html?mois=' + moisInput.value); // nettoie l'adresse
 }
+
+const ETATS = {
+    OK:        { texte: 'Respecté',  classe: 'bg-success' },
+    ATTENTION: { texte: 'Attention', classe: 'bg-warning text-dark' },
+    DEPASSE:   { texte: 'Dépassé',   classe: 'bg-danger' }
+};
 
 async function charger() {
     const mois = moisInput.value;
     if (!mois) return;
+    document.getElementById('btnNouveau').href = '/budget-form.html?mois=' + encodeURIComponent(mois);
+
     const res = await api('/api/budgets?mois=' + mois);
     if (res.status === 401) { window.location.href = '/login.html'; return; }
     const budgets = await res.json();
-
-    // F10 : carte d'alertes (même composant que le dashboard)
-    afficherAlertes('alertes', budgets, { mois: mois, lien: false });
-    afficherBudgets(budgets);
+    afficherBudgets(budgets, mois);
 
     // La pastille du menu concerne le mois en cours
     if (mois === moisCourant() && window.majBadgeBudgets) window.majBadgeBudgets(budgets);
 }
 
-function afficherBudgets(budgets) {
+function afficherBudgets(budgets, mois) {
     tbody.innerHTML = '';
     document.getElementById('vide').classList.toggle('d-none', budgets.length > 0);
-    budgets.forEach(b => {
-        const max = Number(b.montantMax);
-        const depense = Number(b.depense);
-        const pct = Math.round(depense / max * 100);
 
+    budgets.forEach(b => {
+        const statut = statutBudget(b);
         const tr = document.createElement('tr');
 
         const tdNom = document.createElement('td');
@@ -56,16 +46,15 @@ function afficherBudgets(budgets) {
 
         const tdMax = document.createElement('td');
         tdMax.className = 'text-end';
-        tdMax.textContent = max.toFixed(2) + ' TND';
+        tdMax.textContent = Number(b.montantMax).toFixed(2) + ' TND';
         tr.appendChild(tdMax);
 
         const tdDep = document.createElement('td');
         tdDep.className = 'text-end';
-        tdDep.textContent = depense.toFixed(2) + ' TND';
+        tdDep.textContent = Number(b.depense).toFixed(2) + ' TND';
         tr.appendChild(tdDep);
 
         // Barre de progression : verte, orange à partir du seuil d'attention, rouge si dépassé
-        const statut = statutBudget(b);
         const tdBar = document.createElement('td');
         tdBar.style.minWidth = '160px';
         const progress = document.createElement('div');
@@ -73,23 +62,31 @@ function afficherBudgets(budgets) {
         const bar = document.createElement('div');
         bar.className = 'progress-bar ' + (statut.code === 'DEPASSE' ? 'bg-danger'
             : statut.code === 'ATTENTION' ? 'bg-warning' : 'bg-success');
-        bar.style.width = Math.min(pct, 100) + '%';
-        bar.textContent = pct + ' %';
+        bar.style.width = Math.min(statut.pct, 100) + '%';
+        bar.textContent = statut.pct + ' %';
         progress.appendChild(bar);
         tdBar.appendChild(progress);
         tr.appendChild(tdBar);
 
+        // État : Respecté / Attention / Dépassé
+        const tdEtat = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = 'badge ' + ETATS[statut.code].classe;
+        badge.textContent = ETATS[statut.code].texte;
+        tdEtat.appendChild(badge);
+        tr.appendChild(tdEtat);
+
         const tdActions = document.createElement('td');
         tdActions.className = 'text-end text-nowrap';
-        const btnModif = document.createElement('button');
-        btnModif.className = 'btn btn-sm btn-outline-primary me-1';
-        btnModif.textContent = 'Modifier';
-        btnModif.addEventListener('click', () => preparerModification(b));
+        const lienModif = document.createElement('a');
+        lienModif.className = 'btn btn-sm btn-outline-primary me-1';
+        lienModif.textContent = 'Modifier';
+        lienModif.href = '/budget-form.html?id=' + b.id + '&mois=' + encodeURIComponent(mois);
         const btnSupp = document.createElement('button');
         btnSupp.className = 'btn btn-sm btn-outline-danger';
         btnSupp.textContent = 'Supprimer';
         btnSupp.addEventListener('click', () => supprimer(b.id));
-        tdActions.appendChild(btnModif);
+        tdActions.appendChild(lienModif);
         tdActions.appendChild(btnSupp);
         tr.appendChild(tdActions);
 
@@ -97,65 +94,16 @@ function afficherBudgets(budgets) {
     });
 }
 
-function reinitialiserFormulaire() {
-    editId = null;
-    form.reset();
-    document.getElementById('categorieId').disabled = false;
-    document.getElementById('formTitre').textContent = 'Définir un budget pour le mois choisi';
-    document.getElementById('btnSubmit').textContent = 'Ajouter';
-    document.getElementById('btnAnnuler').classList.add('d-none');
-}
-
-function preparerModification(b) {
-    editId = b.id;
-    const select = document.getElementById('categorieId');
-    select.value = b.categorieId;
-    select.disabled = true; // on modifie seulement le montant
-    document.getElementById('montantMax').value = b.montantMax;
-    document.getElementById('formTitre').textContent = 'Modifier le budget : ' + b.categorieNom;
-    document.getElementById('btnSubmit').textContent = 'Enregistrer';
-    document.getElementById('btnAnnuler').classList.remove('d-none');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
 async function supprimer(id) {
     if (!confirm('Supprimer ce budget ?')) return;
     const res = await api('/api/budgets/' + id, { method: 'DELETE' });
-    if (res.ok) charger();
-    else showMessage('message', 'Suppression impossible', 'danger');
-}
-
-form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const body = {
-        categorieId: Number(document.getElementById('categorieId').value),
-        mois: moisInput.value,
-        montantMax: Number(document.getElementById('montantMax').value)
-    };
-    if (!body.mois) return showMessage('message', 'Choisissez un mois', 'danger');
-    if (!body.categorieId) return showMessage('message', 'Choisissez une catégorie', 'danger');
-    if (!(body.montantMax > 0)) return showMessage('message', 'Le montant doit être supérieur à 0', 'danger');
-
-    const res = await api(editId ? '/api/budgets/' + editId : '/api/budgets', {
-        method: editId ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-    });
     if (res.ok) {
-        showMessage('message', editId ? 'Budget modifié' : 'Budget ajouté', 'success');
-        reinitialiserFormulaire();
+        showMessage('message', 'Budget supprimé', 'success');
         charger();
     } else {
-        const data = await res.json().catch(() => ({}));
-        showMessage('message', data.message || 'Erreur', 'danger');
+        showMessage('message', 'Suppression impossible', 'danger');
     }
-});
+}
 
-document.getElementById('btnAnnuler').addEventListener('click', reinitialiserFormulaire);
-moisInput.addEventListener('change', () => { reinitialiserFormulaire(); charger(); });
-
-(async function init() {
-    reinitialiserFormulaire();
-    await chargerCategories();
-    await charger();
-})();
+moisInput.addEventListener('change', charger);
+charger();

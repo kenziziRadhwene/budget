@@ -1,6 +1,3 @@
-let editId = null;
-
-const form = document.getElementById('objectifForm');
 const tbody = document.getElementById('tbody');
 
 async function charger() {
@@ -28,7 +25,7 @@ function afficher(objectifs) {
         tdVise.textContent = vise.toFixed(2) + ' TND';
         tr.appendChild(tdVise);
 
-        // F12 : mise à jour de la somme épargnée
+        // Mise à jour de la somme épargnée (inchangé)
         const tdEpargne = document.createElement('td');
         tdEpargne.style.minWidth = '190px';
         const group = document.createElement('div');
@@ -49,7 +46,7 @@ function afficher(objectifs) {
         tdEpargne.appendChild(group);
         tr.appendChild(tdEpargne);
 
-        // Barre de progression : verte quand l'objectif est atteint
+        // Barre de progression (inchangé)
         const tdBar = document.createElement('td');
         tdBar.style.minWidth = '160px';
         const progress = document.createElement('div');
@@ -62,17 +59,21 @@ function afficher(objectifs) {
         tdBar.appendChild(progress);
         tr.appendChild(tdBar);
 
+        // Actions : Modifier devient un LIEN vers objectif-form.html
         const tdActions = document.createElement('td');
         tdActions.className = 'text-end text-nowrap';
-        const btnModif = document.createElement('button');
-        btnModif.className = 'btn btn-sm btn-outline-primary me-1';
-        btnModif.textContent = 'Modifier';
-        btnModif.addEventListener('click', () => preparerModification(o));
+
+        const lienModif = document.createElement('a');
+        lienModif.className = 'btn btn-sm btn-outline-primary me-1';
+        lienModif.textContent = 'Modifier';
+        lienModif.href = '/objectif-form.html?id=' + o.id;
+
         const btnSupp = document.createElement('button');
         btnSupp.className = 'btn btn-sm btn-outline-danger';
         btnSupp.textContent = 'Supprimer';
         btnSupp.addEventListener('click', () => supprimer(o.id));
-        tdActions.appendChild(btnModif);
+
+        tdActions.appendChild(lienModif);
         tdActions.appendChild(btnSupp);
         tr.appendChild(tdActions);
 
@@ -98,24 +99,6 @@ async function mettreAJourEpargne(id, valeur) {
     }
 }
 
-function reinitialiserFormulaire() {
-    editId = null;
-    form.reset();
-    document.getElementById('formTitre').textContent = 'Créer un objectif d\'épargne';
-    document.getElementById('btnSubmit').textContent = 'Créer';
-    document.getElementById('btnAnnuler').classList.add('d-none');
-}
-
-function preparerModification(o) {
-    editId = o.id;
-    document.getElementById('titre').value = o.titre;
-    document.getElementById('montantVise').value = o.montantVise;
-    document.getElementById('formTitre').textContent = 'Modifier l\'objectif';
-    document.getElementById('btnSubmit').textContent = 'Enregistrer';
-    document.getElementById('btnAnnuler').classList.remove('d-none');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
 async function supprimer(id) {
     if (!confirm('Supprimer cet objectif ?')) return;
     const res = await api('/api/objectifs/' + id, { method: 'DELETE' });
@@ -123,31 +106,4 @@ async function supprimer(id) {
     else showMessage('message', 'Suppression impossible', 'danger');
 }
 
-form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const body = {
-        titre: document.getElementById('titre').value.trim(),
-        montantVise: Number(document.getElementById('montantVise').value)
-    };
-    if (body.titre === '') return showMessage('message', 'Le titre est obligatoire', 'danger');
-    if (!(body.montantVise > 0)) return showMessage('message', 'Le montant visé doit être supérieur à 0', 'danger');
-
-    const res = await api(editId ? '/api/objectifs/' + editId : '/api/objectifs', {
-        method: editId ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-    });
-    if (res.ok) {
-        showMessage('message', editId ? 'Objectif modifié' : 'Objectif créé', 'success');
-        reinitialiserFormulaire();
-        charger();
-    } else {
-        const data = await res.json().catch(() => ({}));
-        showMessage('message', data.message || 'Erreur', 'danger');
-    }
-});
-
-document.getElementById('btnAnnuler').addEventListener('click', reinitialiserFormulaire);
-
-reinitialiserFormulaire();
 charger();

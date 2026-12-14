@@ -58,23 +58,4 @@ function graphiqueEvolution(points) {
     });
 }
 
-// F10 : carte « Alertes budgétaires » du mois en cours
-async function chargerAlertes() {
-    const mois = moisCourant();
-    const res = await api('/api/budgets?mois=' + mois);
-    if (!res.ok) return;
-    afficherAlertes('alertes', await res.json(), { mois: mois, lien: true });
-}
-
-// Nom de l'utilisateur connecté
-async function chargerNom() {
-    const res = await api('/api/auth/me');
-    if (res.ok) {
-        const me = await res.json();
-        document.getElementById('bienvenue').textContent = 'Bonjour ' + me.nom;
-    }
-}
-
-chargerNom();
-chargerAlertes();
 chargerDashboard();

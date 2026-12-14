@@ -1,12 +1,20 @@
 // ===== Mise en page commune : barre du haut, menu latéral, fil d'Ariane =====
 (function () {
+    // titreModif : titre en mode modification (URL avec ?id=) ; parent : étape intermédiaire du fil d'Ariane ;
+    // menu : entrée du menu à mettre en surbrillance quand la page n'y figure pas directement
     const PAGES = {
         '/dashboard.html':        { titre: 'Tableau de bord',     groupe: null },
         '/transactions.html':     { titre: 'Transactions',        groupe: 'Gestion financière' },
         '/budgets.html':          { titre: 'Budgets',             groupe: 'Gestion financière' },
+        '/budget-form.html':      { titre: 'Nouveau budget', titreModif: 'Modifier le budget',
+            groupe: 'Gestion financière', parent: { titre: 'Budgets', href: '/budgets.html' },
+            menu: '/budgets.html' },
         '/objectifs.html':        { titre: "Objectifs d'épargne", groupe: 'Gestion financière' },
         '/admin/users.html':      { titre: 'Utilisateurs',        groupe: 'Administration' },
-        '/admin/categories.html': { titre: 'Catégories',          groupe: 'Administration' }
+        '/admin/categories.html': { titre: 'Catégories',          groupe: 'Administration' },
+        '/admin/categorie-form.html': { titre: 'Nouvelle catégorie', titreModif: 'Modifier la catégorie',
+            groupe: 'Administration', parent: { titre: 'Catégories', href: '/admin/categories.html' },
+            menu: '/admin/categories.html' }
     };
 
     const MENUS = {
@@ -149,6 +157,8 @@
 
     // --- 2. Données dépendant de l'utilisateur connecté ---
     function remplirMenu(role) {
+        // Sur une page de formulaire, on met en surbrillance l'entrée de la liste correspondante
+        const actif = (PAGES[window.location.pathname] || {}).menu || window.location.pathname;
         menu.innerHTML = '';
         (MENUS[role] || MENUS.USER).forEach(groupe => {
             menu.appendChild(el('div', 'app-menu-section', groupe.section));
@@ -157,7 +167,7 @@
                 a.href = item.href;
                 a.title = item.label;                       // info-bulle quand seule l'icône est visible
                 a.setAttribute('aria-label', item.label);   // lecteurs d'écran
-                if (window.location.pathname === item.href) {
+                if (actif === item.href) {
                     a.className = 'active';
                     a.setAttribute('aria-current', 'page');
                 }
@@ -189,6 +199,8 @@
 
     function remplirFilAriane(role) {
         const page = PAGES[window.location.pathname] || { titre: document.title.split(' - ')[0], groupe: null };
+        const edition = new URLSearchParams(window.location.search).has('id');
+        const titre = (edition && page.titreModif) ? page.titreModif : page.titre;
         const ol = el('ol', 'breadcrumb mb-0');
 
         const accueil = el('li', 'breadcrumb-item');
@@ -199,7 +211,15 @@
 
         if (page.groupe) ol.appendChild(el('li', 'breadcrumb-item', page.groupe));
 
-        const courant = el('li', 'breadcrumb-item active', page.titre);
+        if (page.parent) {
+            const li = el('li', 'breadcrumb-item');
+            const a = el('a', '', page.parent.titre);
+            a.href = page.parent.href;
+            li.appendChild(a);
+            ol.appendChild(li);
+        }
+
+        const courant = el('li', 'breadcrumb-item active', titre);
         courant.setAttribute('aria-current', 'page');
         ol.appendChild(courant);
 

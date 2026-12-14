@@ -11,61 +11,51 @@
 
 <div id="message" class="alert d-none"></div>
 
-<!-- Choix du mois -->
-<div class="row mb-3">
-    <div class="col-md-3">
-        <label for="mois" class="form-label fw-bold">Mois</label>
-        <input type="month" id="mois" class="form-control">
-    </div>
-</div>
-
-<!-- Alertes budgétaires du mois choisi -->
-<div id="alertes" class="mb-4"></div>
-
-<!-- Ajout / modification -->
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <h5 id="formTitre" class="card-title">Définir un budget pour le mois choisi</h5>
-        <form id="budgetForm" class="row g-3">
-            <div class="col-md-4">
-                <label for="categorieId" class="form-label">Catégorie de dépense</label>
-                <select id="categorieId" class="form-select" required></select>
-            </div>
-            <div class="col-md-3">
-                <label for="montantMax" class="form-label">Budget maximum (TND)</label>
-                <input type="number" step="0.01" min="0.01" id="montantMax" class="form-control" required>
-            </div>
-            <div class="col-md-3 d-flex align-items-end gap-2">
-                <button type="submit" id="btnSubmit" class="btn btn-primary">Ajouter</button>
-                <button type="button" id="btnAnnuler" class="btn btn-secondary d-none">Annuler</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- Liste -->
+<!-- Conteneur blanc unique -->
 <div class="card shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-hover mb-0 align-middle">
-            <thead class="table-light">
-            <tr>
-                <th>Catégorie</th>
-                <th class="text-end">Budget</th>
-                <th class="text-end">Dépensé</th>
-                <th>Progression</th>
-                <th></th>
-            </tr>
-            </thead>
-            <tbody id="tbody"></tbody>
-        </table>
+    <div class="card-body">
+
+        <!-- Ligne 1 : titre à gauche, choix du mois + bouton à droite -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h5 class="mb-0">Liste des budgets</h5>
+            <div class="d-flex align-items-end gap-2">
+                <div>
+                    <label for="mois" class="form-label mb-1 fw-bold">Mois</label>
+                    <input type="month" id="mois" class="form-control">
+                </div>
+                <a id="btnNouveau" href="/budget-form.html" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Nouveau budget
+                </a>
+            </div>
+        </div>
+
+        <!-- Divider -->
+        <hr class="my-3">
+
+        <!-- Ligne 2 : tableau -->
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                <tr>
+                    <th>Catégorie</th>
+                    <th class="text-end">Budget</th>
+                    <th class="text-end">Dépensé</th>
+                    <th>Progression</th>
+                    <th>État</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+            </table>
+        </div>
+        <p id="vide" class="text-center text-muted my-3 d-none">Aucun budget pour ce mois.</p>
+
     </div>
-    <p id="vide" class="text-center text-muted my-3 d-none">Aucun budget pour ce mois.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/js/auth.js"></script>
 <script src="/js/layout.js"></script>
-<script src="/js/alertes.js"></script>
 <script src="/js/budgets.js"></script>
 </body>
 </html>

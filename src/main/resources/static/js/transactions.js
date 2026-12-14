@@ -1,10 +1,6 @@
 let categories = [];
-let editId = null;
-
-const form = document.getElementById('transactionForm');
 const tbody = document.getElementById('tbody');
 
-// Remplit une liste déroulante avec les catégories
 function remplirSelect(select, premiereOption) {
   select.innerHTML = '';
   const first = document.createElement('option');
@@ -23,7 +19,6 @@ async function chargerCategories() {
   const res = await api('/api/categories');
   if (res.status === 401) { window.location.href = '/login.html'; return; }
   categories = await res.json();
-  remplirSelect(document.getElementById('categorieId'), 'Choisir...');
   remplirSelect(document.getElementById('fCategorie'), 'Toutes');
 }
 
@@ -68,41 +63,23 @@ function afficher(liste) {
 
     const tdActions = document.createElement('td');
     tdActions.className = 'text-end text-nowrap';
-    const btnModif = document.createElement('button');
+
+    const btnModif = document.createElement('a');
     btnModif.className = 'btn btn-sm btn-outline-primary me-1';
     btnModif.textContent = 'Modifier';
-    btnModif.addEventListener('click', () => preparerModification(t));
+    btnModif.href = '/transaction-form.html?id=' + t.id;
+
     const btnSupp = document.createElement('button');
     btnSupp.className = 'btn btn-sm btn-outline-danger';
     btnSupp.textContent = 'Supprimer';
     btnSupp.addEventListener('click', () => supprimer(t.id));
+
     tdActions.appendChild(btnModif);
     tdActions.appendChild(btnSupp);
     tr.appendChild(tdActions);
 
     tbody.appendChild(tr);
   });
-}
-
-function reinitialiserFormulaire() {
-  editId = null;
-  form.reset();
-  document.getElementById('dateTransaction').value = new Date().toISOString().slice(0, 10);
-  document.getElementById('formTitre').textContent = 'Ajouter une transaction';
-  document.getElementById('btnSubmit').textContent = 'Ajouter';
-  document.getElementById('btnAnnuler').classList.add('d-none');
-}
-
-function preparerModification(t) {
-  editId = t.id;
-  document.getElementById('categorieId').value = t.categorieId;
-  document.getElementById('montant').value = t.montant;
-  document.getElementById('dateTransaction').value = t.dateTransaction;
-  document.getElementById('description').value = t.description || '';
-  document.getElementById('formTitre').textContent = 'Modifier la transaction';
-  document.getElementById('btnSubmit').textContent = 'Enregistrer';
-  document.getElementById('btnAnnuler').classList.remove('d-none');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 async function supprimer(id) {
@@ -112,35 +89,6 @@ async function supprimer(id) {
   else showMessage('message', 'Suppression impossible', 'danger');
 }
 
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const body = {
-    categorieId: Number(document.getElementById('categorieId').value),
-    montant: Number(document.getElementById('montant').value),
-    dateTransaction: document.getElementById('dateTransaction').value,
-    description: document.getElementById('description').value.trim()
-  };
-  // Validation côté client
-  if (!body.categorieId) return showMessage('message', 'Choisissez une catégorie', 'danger');
-  if (!(body.montant > 0)) return showMessage('message', 'Le montant doit être supérieur à 0', 'danger');
-  if (!body.dateTransaction) return showMessage('message', 'La date est obligatoire', 'danger');
-
-  const res = await api(editId ? '/api/transactions/' + editId : '/api/transactions', {
-    method: editId ? 'PUT' : 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
-  if (res.ok) {
-    showMessage('message', editId ? 'Transaction modifiée' : 'Transaction ajoutée', 'success');
-    reinitialiserFormulaire();
-    chargerTransactions();
-  } else {
-    const data = await res.json().catch(() => ({}));
-    showMessage('message', data.message || 'Erreur', 'danger');
-  }
-});
-
-document.getElementById('btnAnnuler').addEventListener('click', reinitialiserFormulaire);
 document.getElementById('btnFiltrer').addEventListener('click', chargerTransactions);
 document.getElementById('btnReset').addEventListener('click', () => {
   document.getElementById('filtres').reset();
@@ -148,7 +96,6 @@ document.getElementById('btnReset').addEventListener('click', () => {
 });
 
 (async function init() {
-  reinitialiserFormulaire();
   await chargerCategories();
   await chargerTransactions();
 })();

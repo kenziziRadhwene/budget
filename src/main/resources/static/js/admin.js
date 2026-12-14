@@ -77,12 +77,17 @@ if (usersBody) {
     chargerUsers();
 }
 
-// ===================== Page catégories (F17) =====================
+// ===================== Page liste des catégories (F17) =====================
 const categoriesBody = document.getElementById('categoriesBody');
 
 if (categoriesBody) {
-    let editId = null;
-    const form = document.getElementById('categorieForm');
+    // Message de confirmation après un ajout ou une modification (page du formulaire)
+    const MESSAGES = { ajoute: 'Catégorie ajoutée', modifie: 'Catégorie modifiée' };
+    const msg = new URLSearchParams(window.location.search).get('msg');
+    if (MESSAGES[msg]) {
+        showMessage('message', MESSAGES[msg], 'success');
+        history.replaceState(null, '', '/admin/categories.html'); // nettoie l'adresse
+    }
 
     async function chargerCategories() {
         const res = await api('/api/admin/categories');
@@ -105,34 +110,16 @@ if (categoriesBody) {
 
             const tdActions = document.createElement('td');
             tdActions.className = 'text-end text-nowrap';
-            const btnModif = bouton('Modifier', 'btn-outline-primary me-1', () => preparerModification(c));
-            tdActions.appendChild(btnModif);
+            const lienModif = document.createElement('a');
+            lienModif.className = 'btn btn-sm btn-outline-primary me-1';
+            lienModif.textContent = 'Modifier';
+            lienModif.href = '/admin/categorie-form.html?id=' + c.id;
+            tdActions.appendChild(lienModif);
             tdActions.appendChild(bouton('Supprimer', 'btn-outline-danger', () => supprimerCategorie(c)));
             tr.appendChild(tdActions);
 
             categoriesBody.appendChild(tr);
         });
-    }
-
-    function reinitialiserFormulaire() {
-        editId = null;
-        form.reset();
-        document.getElementById('type').disabled = false;
-        document.getElementById('formTitre').textContent = 'Ajouter une catégorie';
-        document.getElementById('btnSubmit').textContent = 'Ajouter';
-        document.getElementById('btnAnnuler').classList.add('d-none');
-    }
-
-    function preparerModification(c) {
-        editId = c.id;
-        document.getElementById('nom').value = c.nom;
-        const type = document.getElementById('type');
-        type.value = c.type;
-        type.disabled = true; // le type ne se modifie pas
-        document.getElementById('formTitre').textContent = 'Modifier la catégorie';
-        document.getElementById('btnSubmit').textContent = 'Enregistrer';
-        document.getElementById('btnAnnuler').classList.remove('d-none');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     async function supprimerCategorie(c) {
@@ -147,31 +134,5 @@ if (categoriesBody) {
         }
     }
 
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const body = {
-            nom: document.getElementById('nom').value.trim(),
-            type: document.getElementById('type').value
-        };
-        if (body.nom === '') return showMessage('message', 'Le nom est obligatoire', 'danger');
-
-        const res = await api(editId ? '/api/admin/categories/' + editId : '/api/admin/categories', {
-            method: editId ? 'PUT' : 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-        });
-        if (res.ok) {
-            showMessage('message', editId ? 'Catégorie modifiée' : 'Catégorie ajoutée', 'success');
-            reinitialiserFormulaire();
-            chargerCategories();
-        } else {
-            const data = await res.json().catch(() => ({}));
-            showMessage('message', data.message || 'Erreur', 'danger');
-        }
-    });
-
-    document.getElementById('btnAnnuler').addEventListener('click', reinitialiserFormulaire);
-
-    reinitialiserFormulaire();
     chargerCategories();
 }
