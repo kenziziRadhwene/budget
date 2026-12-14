@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: budget_user
+      POSTGRES_PASSWORD: budget123
+      POSTGRES_DB: budget_db
+    volumes:
+      - budget_pgdata:/var/lib/postgresql/data
+      # Le script est exécuté automatiquement au premier démarrage (base vide)
+      - ./schema_postgres.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U budget_user -d budget_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/budget_db
+      DB_USER: budget_user
+      DB_PASSWORD: budget123
+    ports:
+      - "8080:8080"
+
+volumes:
+  budget_pgdata:
