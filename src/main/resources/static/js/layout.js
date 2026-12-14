@@ -1,56 +1,90 @@
+
 // ===== Mise en page commune : barre du haut, menu latéral, fil d'Ariane =====
 (function () {
-    // titreModif : titre en mode modification (URL avec ?id=) ; parent : étape intermédiaire du fil d'Ariane ;
-    // menu : entrée du menu à mettre en surbrillance quand la page n'y figure pas directement
+    // titreModif : titre en mode modification (URL avec ?id=)
+    // parent : étape intermédiaire du fil d'Ariane
+    // menu : entrée du menu à mettre en surbrillance
+
     const PAGES = {
-        '/dashboard.html':        { titre: 'Tableau de bord',     groupe: null },
-        '/transactions.html':     { titre: 'Transactions',        groupe: 'Gestion financière' },
-        '/budgets.html':          { titre: 'Budgets',             groupe: 'Gestion financière' },
-        '/budget-form.html':      { titre: 'Nouveau budget', titreModif: 'Modifier le budget',
-            groupe: 'Gestion financière', parent: { titre: 'Budgets', href: '/budgets.html' },
-            menu: '/budgets.html' },
-        '/objectifs.html':        { titre: "Objectifs d'épargne", groupe: 'Gestion financière' },
-        '/admin/users.html':      { titre: 'Utilisateurs',        groupe: 'Administration' },
-        '/admin/categories.html': { titre: 'Catégories',          groupe: 'Administration' },
-        '/admin/categorie-form.html': { titre: 'Nouvelle catégorie', titreModif: 'Modifier la catégorie',
-            groupe: 'Administration', parent: { titre: 'Catégories', href: '/admin/categories.html' },
-            menu: '/admin/categories.html' }
+        '/dashboard.html': { titre: 'Tableau de bord', groupe: null },
+        '/assistant.html': { titre: 'Assistant IA', groupe: 'Général' },
+        '/transactions.html': { titre: 'Transactions', groupe: 'Gestion financière' },
+        '/budgets.html': { titre: 'Budgets', groupe: 'Gestion financière' },
+        '/budget-form.html': {
+            titre: 'Nouveau budget',
+            titreModif: 'Modifier le budget',
+            groupe: 'Gestion financière',
+            parent: { titre: 'Budgets', href: '/budgets.html' },
+            menu: '/budgets.html'
+        },
+        '/objectifs.html': { titre: "Objectifs d'épargne", groupe: 'Gestion financière' },
+        '/admin/users.html': { titre: 'Utilisateurs', groupe: 'Administration' },
+        '/admin/categories.html': { titre: 'Catégories', groupe: 'Administration' },
+        '/admin/categorie-form.html': {
+            titre: 'Nouvelle catégorie',
+            titreModif: 'Modifier la catégorie',
+            groupe: 'Administration',
+            parent: { titre: 'Catégories', href: '/admin/categories.html' },
+            menu: '/admin/categories.html'
+        }
     };
 
     const MENUS = {
         USER: [
-            { section: 'Général', items: [
-                    { label: 'Tableau de bord', href: '/dashboard.html', icon: 'bi-speedometer2' }
-                ] },
-            { section: 'Gestion financière', items: [
-                    { label: 'Transactions',        href: '/transactions.html', icon: 'bi-arrow-left-right' },
-                    { label: 'Budgets',             href: '/budgets.html',      icon: 'bi-wallet2' },
-                    { label: "Objectifs d'épargne", href: '/objectifs.html',    icon: 'bi-piggy-bank' }
-                ] },
-            { section: 'Données', items: [
+            {
+                section: 'Général',
+                items: [
+                    { label: 'Tableau de bord', href: '/dashboard.html', icon: 'bi-speedometer2' },
+                    { label: 'Assistant IA', href: '/assistant.html', icon: 'bi-robot' }
+                ]
+            },
+            {
+                section: 'Gestion financière',
+                items: [
+                    { label: 'Transactions', href: '/transactions.html', icon: 'bi-arrow-left-right' },
+                    { label: 'Budgets', href: '/budgets.html', icon: 'bi-wallet2' },
+                    { label: "Objectifs d'épargne", href: '/objectifs.html', icon: 'bi-piggy-bank' }
+                ]
+            },
+            {
+                section: 'Données',
+                items: [
                     { label: 'Exporter en CSV', href: '/api/export/csv', icon: 'bi-file-earmark-spreadsheet' }
-                ] }
+                ]
+            }
         ],
         ADMIN: [
-            { section: 'Administration', items: [
-                    { label: 'Utilisateurs', href: '/admin/users.html',      icon: 'bi-people' },
-                    { label: 'Catégories',   href: '/admin/categories.html', icon: 'bi-tags' }
-                ] }
+            {
+                section: 'Administration',
+                items: [
+                    { label: 'Utilisateurs', href: '/admin/users.html', icon: 'bi-people' },
+                    { label: 'Catégories', href: '/admin/categories.html', icon: 'bi-tags' }
+                ]
+            }
         ]
     };
 
     const ROLES = { USER: 'Étudiant', ADMIN: 'Administrateur' };
     const ACCUEIL = { USER: '/dashboard.html', ADMIN: '/admin/users.html' };
 
-    // Mémorisation de l'état du menu sur ordinateur (préférence propre au navigateur)
+    // Mémorisation de l'état du menu sur ordinateur
     const CLE_MENU = 'menuReduit';
     const estOrdinateur = () => window.matchMedia('(min-width: 992px)').matches;
 
     function lireEtat() {
-        try { return localStorage.getItem(CLE_MENU) === '1'; } catch (e) { return false; }
+        try {
+            return localStorage.getItem(CLE_MENU) === '1';
+        } catch (e) {
+            return false;
+        }
     }
+
     function ecrireEtat(reduit) {
-        try { localStorage.setItem(CLE_MENU, reduit ? '1' : '0'); } catch (e) { /* stockage indisponible */ }
+        try {
+            localStorage.setItem(CLE_MENU, reduit ? '1' : '0');
+        } catch (e) {
+            // Stockage indisponible
+        }
     }
 
     function el(tag, classe, texte) {
@@ -66,11 +100,12 @@
     icones.href = 'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css';
     document.head.appendChild(icones);
 
-    // État initial du menu (avant l'affichage, pour éviter un clignotement)
+    // État initial du menu
     if (lireEtat()) document.body.classList.add('menu-reduit');
 
-    // --- 1. Structure (synchrone : les scripts de la page trouvent leurs éléments au même endroit) ---
+    // Structure principale
     const contenu = el('main', 'app-content');
+
     Array.from(document.body.childNodes).forEach(n => {
         if (n.nodeType === 1 && n.tagName === 'SCRIPT') return;
         contenu.appendChild(n);
@@ -79,18 +114,21 @@
     // Menu latéral
     const aside = el('aside', 'app-sidebar');
     aside.id = 'app-sidebar';
+
     const brand = el('a', 'app-brand');
     brand.href = '/dashboard.html';
     brand.title = 'BudgetEtudiant';
     brand.innerHTML = '<i class="bi bi-cash-coin"></i><span class="app-brand-text">BudgetEtudiant</span>';
+
     const menu = el('nav', 'app-menu');
     menu.setAttribute('aria-label', 'Menu principal');
     aside.append(brand, menu);
 
     const backdrop = el('div', 'app-backdrop');
 
-    // Barre du haut : bouton hamburger + icône utilisateur
+    // Barre du haut
     const topbar = el('header', 'app-topbar');
+
     const toggle = el('button', 'btn btn-light app-toggle');
     toggle.type = 'button';
     toggle.setAttribute('aria-label', 'Ouvrir ou fermer le menu');
@@ -98,6 +136,7 @@
     toggle.innerHTML = '<i class="bi bi-list fs-4"></i>';
 
     const utilisateur = el('div', 'dropdown app-user');
+
     utilisateur.innerHTML =
         '<button class="btn btn-light rounded-circle app-user-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Compte utilisateur">' +
         '<i class="bi bi-person-circle fs-4"></i></button>' +
@@ -111,17 +150,18 @@
         '<button type="button" class="dropdown-item text-danger" id="btnLogout">' +
         '<i class="bi bi-box-arrow-right me-2"></i>Se déconnecter</button>' +
         '</div>';
+
     topbar.append(toggle, utilisateur);
 
-    // Zone principale : fil d'Ariane + contenu de la page
+    // Zone principale
     const principal = el('div', 'app-main');
     const fil = el('nav', 'app-breadcrumb');
-    fil.setAttribute('aria-label', "Fil d'Ariane");
+    fil.setAttribute('aria-label', 'Fil d’Ariane');
     principal.append(fil, contenu);
 
     document.body.prepend(aside, backdrop, topbar, principal);
 
-    // --- Bouton hamburger : réduit le menu en icônes (ordinateur) ou ouvre le panneau (mobile) ---
+    // Gestion du menu mobile
     function ouvrirMobile(etat) {
         aside.classList.toggle('open', etat);
         backdrop.classList.toggle('show', etat);
@@ -131,6 +171,7 @@
         const visible = estOrdinateur()
             ? !document.body.classList.contains('menu-reduit')
             : aside.classList.contains('open');
+
         toggle.setAttribute('aria-expanded', String(visible));
     }
 
@@ -141,13 +182,17 @@
         } else {
             ouvrirMobile(!aside.classList.contains('open'));
         }
+
         majAria();
     });
 
-    backdrop.addEventListener('click', () => { ouvrirMobile(false); majAria(); });
+    backdrop.addEventListener('click', () => {
+        ouvrirMobile(false);
+        majAria();
+    });
 
     window.addEventListener('resize', () => {
-        if (estOrdinateur()) ouvrirMobile(false); // le panneau mobile n'existe pas sur ordinateur
+        if (estOrdinateur()) ouvrirMobile(false);
         majAria();
     });
 
@@ -155,22 +200,26 @@
 
     document.getElementById('btnLogout').addEventListener('click', () => logout());
 
-    // --- 2. Données dépendant de l'utilisateur connecté ---
+    // Remplissage du menu
     function remplirMenu(role) {
-        // Sur une page de formulaire, on met en surbrillance l'entrée de la liste correspondante
         const actif = (PAGES[window.location.pathname] || {}).menu || window.location.pathname;
+
         menu.innerHTML = '';
+
         (MENUS[role] || MENUS.USER).forEach(groupe => {
             menu.appendChild(el('div', 'app-menu-section', groupe.section));
+
             groupe.items.forEach(item => {
                 const a = el('a');
                 a.href = item.href;
-                a.title = item.label;                       // info-bulle quand seule l'icône est visible
-                a.setAttribute('aria-label', item.label);   // lecteurs d'écran
+                a.title = item.label;
+                a.setAttribute('aria-label', item.label);
+
                 if (actif === item.href) {
                     a.className = 'active';
                     a.setAttribute('aria-current', 'page');
                 }
+
                 a.appendChild(el('i', 'bi ' + item.icon));
                 a.appendChild(el('span', '', item.label));
                 menu.appendChild(a);
@@ -178,11 +227,11 @@
         });
     }
 
-    // Pastille d'alertes sur « Budgets » : nombre de budgets en « Attention » ou « Dépassé » ce mois-ci
-    // (fonction exposée : la page Budgets la rappelle après chaque modification)
+    // Badge d'alertes budgétaires
     window.majBadgeBudgets = function (budgets) {
         const lien = menu.querySelector('a[href="/budgets.html"]');
         if (!lien) return;
+
         const ancien = lien.querySelector('.app-menu-badge');
         if (ancien) ancien.remove();
 
@@ -190,17 +239,30 @@
         if (alertes.length === 0) return;
 
         const depasse = alertes.some(s => s.code === 'DEPASSE');
-        const badge = el('span',
-            'badge rounded-pill app-menu-badge ' + (depasse ? 'bg-danger' : 'bg-warning text-dark'),
-            String(alertes.length));
-        badge.title = alertes.length + (alertes.length > 1 ? ' alertes budgétaires' : ' alerte budgétaire');
+
+        const badge = el(
+            'span',
+            'badge rounded-pill app-menu-badge ' +
+            (depasse ? 'bg-danger' : 'bg-warning text-dark'),
+            String(alertes.length)
+        );
+
+        badge.title = alertes.length +
+            (alertes.length > 1 ? ' alertes budgétaires' : ' alerte budgétaire');
+
         lien.appendChild(badge);
     };
 
+    // Fil d'Ariane
     function remplirFilAriane(role) {
-        const page = PAGES[window.location.pathname] || { titre: document.title.split(' - ')[0], groupe: null };
+        const page = PAGES[window.location.pathname] || {
+            titre: document.title.split(' - ')[0],
+            groupe: null
+        };
+
         const edition = new URLSearchParams(window.location.search).has('id');
         const titre = (edition && page.titreModif) ? page.titreModif : page.titre;
+
         const ol = el('ol', 'breadcrumb mb-0');
 
         const accueil = el('li', 'breadcrumb-item');
@@ -209,7 +271,9 @@
         accueil.appendChild(lien);
         ol.appendChild(accueil);
 
-        if (page.groupe) ol.appendChild(el('li', 'breadcrumb-item', page.groupe));
+        if (page.groupe) {
+            ol.appendChild(el('li', 'breadcrumb-item', page.groupe));
+        }
 
         if (page.parent) {
             const li = el('li', 'breadcrumb-item');
@@ -227,22 +291,32 @@
         fil.appendChild(ol);
     }
 
+    // Informations de l'utilisateur connecté
     function remplirUtilisateur(me) {
         document.getElementById('userNom').textContent = me.nom;
         document.getElementById('userEmail').textContent = me.email;
+
         const badge = document.getElementById('userRole');
         badge.textContent = ROLES[me.role] || me.role;
-        badge.className = 'badge mt-1 ' + (me.role === 'ADMIN' ? 'bg-dark' : 'bg-primary');
+        badge.className = 'badge mt-1 ' +
+            (me.role === 'ADMIN' ? 'bg-dark' : 'bg-primary');
     }
 
+    // Chargement de l'utilisateur connecté
     fetch('/api/auth/me')
         .then(res => {
-            if (res.status === 401) { window.location.href = '/login.html'; return null; }
+            if (res.status === 401) {
+                window.location.href = '/login.html';
+                return null;
+            }
+
             return res.ok ? res.json() : null;
         })
         .then(me => {
             if (!me) return;
+
             brand.href = ACCUEIL[me.role] || '/dashboard.html';
+
             remplirUtilisateur(me);
             remplirMenu(me.role);
             remplirFilAriane(me.role);
